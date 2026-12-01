@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171e29">
+<title>Дневник рыбалки</title>
+<script src="https://telegram.org/js/telegram-web-app.js" defer></script>
+<style>
+:root {
+  color-scheme: dark;
+  font: 16px/1.45 "Segoe UI", Arial, sans-serif;
+  color: #f7f8fc; background: #101520;
+  --surface: #1c2330; --field: #121923; --line: #394252;
+  --muted: #b6bdcc; --orange: #ffad49;
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, p { margin: 0 }
+main, header>div, nav>div { max-width: 600px; margin: auto }
+header { border-bottom: 1px solid #303846; background: linear-gradient(110deg,#1d2736,#171c28 70%); }
+header>div { padding: 18px 18px 20px }
+.row { display:flex; align-items:center; justify-content:space-between; gap:10px }
+.brand { color:var(--orange); font-weight:750; font-size:17px }
+.identity { display:flex; align-items:center; gap:10px }
+.identity small { display:block; font-size:11px; letter-spacing:.04em }
+.mark { display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:#302a23;border:1px solid #614629;font-size:23px }
+h1 { margin-top:19px; font-size:clamp(23px,5vw,32px); line-height:1.18; letter-spacing:-.035em }
+h2 { font-size:21px; line-height:1.2; letter-spacing:-.025em }
+h3 { font-size:16px } .today,small,.muted { font-size:13px;color:var(--muted) }
+.today { margin-top:5px }
+main { padding:16px 14px 100px }
+.card,dialog { background:var(--surface);border:1px solid #323b4a;border-radius:20px;padding:18px }
+.card+.card,.stack>*+* { margin-top:15px }
+.grid,.stats { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px }
+.result-grid {grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+label,summary {display:block;font-weight:650;font-size:13px}
+summary {cursor:pointer;color:var(--orange)} 
+input,select,textarea,button {font:inherit}
+input,select,textarea {width:100%;margin-top:6px;border:1px solid var(--line);border-radius:11px;background:var(--field);color:#fff;padding:11px;min-height:44px;font-size:15px}
+input::placeholder,textarea::placeholder {color:#99a3b4} textarea{resize:vertical}
+button {cursor:pointer;min-height:42px;border:1px solid #485263;border-radius:12px;padding:9px 13px;background:#293344;color:#fff;font-weight:650;transition:background .15s,transform .15s}
+button:active {transform:scale(.97)} button:disabled{opacity:.55}
+button.primary {width:100%;background:#ffab43;color:#211607;border-color:#ffc780;box-shadow:0 3px 12px #080c153d;min-height:48px}
+button.primary:hover {background:#ffba65}
+:focus-visible {outline:3px solid var(--orange);outline-offset:3px}
+.profile,#openMonth {background:#332a21;border-color:#81572f;color:#ffd299}
+.danger {color:#ffb5af}
+.pill {border-radius:20px;background:#49341f;color:#ffc57c;padding:3px 10px;font-size:12px}
+.entry {display:block;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:13px 0}
+.entry small {display:block;margin-top:3px;font-weight:400}.entry strong,.wrap{overflow-wrap:anywhere;white-space:pre-wrap}
+.days {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.days span,.days button {font-size:13px;padding:7px 0;min-height:34px}.days button{position:relative;border-color:transparent}
+.days .now {border-color:var(--orange)} .days .selected {background:#69421f;color:white}
+.days .marked:after {content:"";position:absolute;bottom:2px;left:calc(50% - 2px);width:5px;height:5px;background:var(--orange);border-radius:50%}
+.periods {display:flex;gap:4px;padding:4px;border-radius:14px;background:#111720}
+.periods button {flex:1;background:transparent;border:0;color:var(--muted);padding:7px 4px}
+.periods [aria-pressed=true] {background:#ffad49;color:#201509}
+.stats>* {text-align:left;background:#242d3b;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px;color:#dce1ea}
+.stats button {background:#2c3037;border-color:#65503a}.stats button:hover {border-color:var(--orange)}
+.stats b {display:block;color:white;font-size:23px}.stats button b:after {content:"›";float:right;color:var(--orange);font-size:18px}
+nav {position:fixed;bottom:0;background:#151b26f7;border-top:1px solid var(--line);width:100%;padding:8px 14px calc(8px + env(safe-area-inset-bottom));z-index:2}
+nav>div {display:flex;gap:8px}nav button{flex:1;background:transparent;border:1px solid transparent;color:var(--muted)}
+nav [aria-current=page]{background:#382c20;border-color:#8d6031;color:#ffbd6b}
+dialog {color:inherit;width:min(94vw,480px);max-height:88dvh;overflow:auto}dialog::backdrop{background:#070b14c9}
+.photo {max-width:100%;max-height:210px;border-radius:12px;object-fit:contain}
+.alert {position:fixed;z-index:4;bottom:80px;left:50%;transform:translateX(-50%);background:#ffbd6b;color:#221708;padding:10px 16px;border-radius:12px;width:max-content;max-width:90vw}
+a {color:#ffc57c}[hidden]{display:none!important}
+@media(max-width:390px){.card,dialog{padding:14px}.result-grid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}.result-grid select{padding-inline:6px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<header><div><div class="row"><div class="identity"><span class="mark" aria-hidden="true">🎣</span><div><span class="brand">Дневник Рыбалки</span><small>Street Field Tracker</small></div></div><button class="profile" id="profileBtn">👤 Профиль</button></div><h1 id="heading">Зафиксировать подход</h1><p class="today" id="today"></p></div></header>
+<main>
+<section id="compose" class="card"><form id="form" class="stack">
+<label>Имя / Кем была<input id="target" required maxlength="90" placeholder="Напр: Алина"></label>
+<div class="grid result-grid"><label>Результат<select id="status"></select></label><label>Оценка (1–10 ⭐)<select id="rating"></select></label></div>
+<label>Заметка / Опенер / Причина<textarea id="note" rows="3" maxlength="400" placeholder="Например: опенер про кофе"></textarea></label>
+<details id="extras"><summary>📷 Фото и Telegram ▾</summary><div class="stack"><label>Telegram (@username)<input id="contact" maxlength="40" placeholder="@username"></label><label>Фото девушки (опционально)<input id="photo" type="file" accept="image/*"></label><img class="photo" id="preview" alt="Фото записи" hidden><button type="button" id="removePhoto" hidden>Убрать фото</button></div></details>
+<div id="when" class="grid" hidden><label>Дата<input id="entryDate" type="date"></label><label>Время<input id="entryTime" type="time"></label></div>
+<button class="primary" id="save">Записать подход 🎯</button><button type="button" id="cancel" hidden>Отменить правку</button>
+</form></section>
+<section id="journal" hidden><div class="card stack"><div class="row"><h2>📅 Календарь Клёва</h2><button id="openMonth">Открыть полный</button></div><div id="week" class="days"></div></div>
+<div class="card stack"><div class="row"><h2>📋 История подходов</h2><span id="count" class="pill"></span></div><label>Поиск по дневнику<input id="search" type="search" placeholder="Имя, место, контакт или заметка"></label><button id="resetFilter" hidden></button><div id="list"></div><button id="clear" class="danger">Очистить историю на устройстве</button></div></section>
+</main>
+<nav aria-label="Разделы"><div><button id="writeTab" aria-current="page">🎯 Подход</button><button id="journalTab">📅 Календарь</button></div></nav>
+<dialog id="detail"><div class="stack"><div class="row"><h2 id="detailTitle" class="wrap"></h2><button data-close>Закрыть</button></div><small id="timestamp"></small><p id="result"></p><p id="detailNote" class="wrap"></p><p id="link"></p><img id="detailPhoto" class="photo" alt="Фото записи" hidden><div class="row"><button id="edit">Изменить</button><button id="delete" class="danger">Удалить</button></div></div></dialog>
+<dialog id="profile"><div class="stack"><div class="row"><h2 id="profileTitle">🏆 Профиль Рыбака</h2><button data-close>Закрыть</button></div><h3>Сводка эффективности</h3><div id="periods" class="periods" role="group" aria-label="Период статистики"><button data-days="7">7 дней</button><button data-days="30">30 дней</button><button data-days="0">Всё время</button></div><div class="stats" id="stats"></div><h3>🎣 Статус Рыбалки</h3><p id="upcoming" class="wrap"></p></div></dialog>
+<dialog id="month"><div class="stack"><div class="row"><h2>🗓️ Планирование Рыбалок</h2><button data-close>Закрыть</button></div><div class="row"><button id="prev" aria-label="Предыдущий месяц">‹</button><strong id="monthTitle"></strong><button id="next" aria-label="Следующий месяц">›</button></div><div class="days" id="monthDays"></div><form class="stack" id="plan"><h3>Запланировать вылазку</h3><div class="grid"><label>Дата<input id="planDate" required type="date"></label><label>Время<input id="planTime" required type="time" value="17:00"></label></div><label>Место<input id="place" required maxlength="100" placeholder="Например, набережная"></label><button class="primary">Добавить в планы</button></form><div id="plans" class="stack"></div></div></dialog>
+<p role="status" id="notice" class="alert" hidden></p>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const $ = id => document.getElementById(id);
+  const tg = window.Telegram?.WebApp;
+  tg?.ready(); tg?.expand();
+  const keyboard = new URLSearchParams(location.search).get('launch') === 'keyboard' && tg && tg.platform !== 'unknown';
+  const labels = {success:'🟢 Дала ТГ',reject:'🔴 Отшив / Отказ',ignore:'⚪ Игнор',date:'🟡 Выгулял рыбку 🎣'};
+  const historyKey = 'fishing_approaches', planKey = 'planned_fishing';
+  const read = key => JSON.parse(localStorage.getItem(key) || '[]');
+  const store = (key, rows) => localStorage.setItem(key, JSON.stringify(rows));
+  const node = (tag, text) => Object.assign(document.createElement(tag), {textContent:text});
+  const pad = n => String(n).padStart(2,'0');
+  const iso = d => [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
+  const localDate = s => s.split('-').reverse().join('.');
+  const isoDate = s => s.split('.').reverse().join('-');
+  const uid = () => crypto.randomUUID();
+  let editing = null, activeId = null, photo = '', timer, toastTimer;
+  let calendar = new Date(); calendar.setDate(1);
+  function notice(text) {
+    $('notice').textContent = text; $('notice').hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => $('notice').hidden = true, 4000);
+  }
+  function section(journal) {
+    $('journal').hidden = !journal; $('compose').hidden = journal;
+    $('heading').textContent = journal ? 'Календарь Клёва' : editing ? '✏️ Редактирование подхода' : 'Зафиксировать подход';
+    for (const [id,on] of [['journalTab',journal],['writeTab',!journal]]) {
+      if (on) $(id).setAttribute('aria-current','page'); else $(id).removeAttribute('aria-current');
+    }
+    if (journal) { renderHistory(); renderWeek(); }
+    scrollTo(0,0);
+  }
+  $('today').textContent = new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+  for (const [key,label] of Object.entries(labels)) $('status').add(new Option(label,key));
+  for (let n=10;n>=1;n--) $('rating').add(new Option(n+' / 10 '+['','☣️','💩','🤡','💀','👎','😐','👌','👍','✨','🔥'][n],n,n===8,n===8));
+  $('journalTab').onclick = () => section(true); $('writeTab').onclick = () => section(false);
+  for (const button of document.querySelectorAll('[data-close]')) button.onclick = () => button.closest('dialog').close();
+  function preview(value) {
+    photo = value || ''; $('preview').hidden = !photo; $('removePhoto').hidden = !photo;
+    if (photo) $('preview').src = photo; else $('preview').removeAttribute('src');
+  }
+  $('removePhoto').onclick = () => { $('photo').value=''; preview(''); };
+  $('photo').onchange = async () => {
+    const file = $('photo').files[0]; if (!file) return;
+    $('save').disabled = true;
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image(); img.src = url; await img.decode();
+      const scale = Math.min(1,800/Math.max(img.width,img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1,Math.round(img.width*scale)); canvas.height = Math.max(1,Math.round(img.height*scale));
+      canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+      if ($('photo').files[0] === file) preview(canvas.toDataURL('image/jpeg',0.75));
+    } catch { notice('Не удалось прочитать фото. Выбери другое изображение.'); }
+    finally { URL.revokeObjectURL(url); $('save').disabled = false; }
+  };
+  function reset() {
+    editing = null; $('form').reset(); preview(''); $('extras').open = false;
+    $('when').hidden = $('cancel').hidden = true; $('save').textContent = 'Записать подход 🎯';
+  }
+  $('cancel').onclick = () => {reset(); section(true);};
+  $('form').onsubmit = e => {
+    e.preventDefault();
+    const rows = read(historyKey), old = rows.find(x => x.id === editing), now = new Date();
+    const entry = {...old,id:editing || uid(),target:$('target').value.trim(),status:$('status').value,
+      note:$('note').value.trim(),telegram:$('contact').value.trim(),rating:$('rating').value,photo,
+      date:localDate(editing ? $('entryDate').value : iso(now)),time:editing ? $('entryTime').value : pad(now.getHours())+':'+pad(now.getMinutes())};
+    if (!entry.target) { $('target').focus(); return; }
+    try { store(historyKey,editing ? rows.map(x => x.id===editing ? entry : x) : [entry,...rows]); }
+    catch { notice('Не удалось сохранить. Проверь свободное место или убери фото.'); return; }
+    const send = keyboard && !editing;
+    reset(); section(true); notice('Запись сохранена в дневнике');
+    if (send) {
+      try { tg.sendData(JSON.stringify({id:entry.id,target:entry.target,status:entry.status,note:entry.note})); }
+      catch { notice('Запись сохранена на устройстве. Отправка боту не удалась.'); }
+    }
+  };
+  function renderHistory() {
+    const rows = read(historyKey), query = $('search').value.toLocaleLowerCase().trim();
+    const found = rows.filter(x => !historyFilter || (inPeriod(x,historyFilter.days) && (!historyFilter.status || x.status===historyFilter.status))).filter(x => [x.target,x.note,x.telegram,x.date,labels[x.status]].some(v => String(v||'').toLocaleLowerCase().includes(query)));
+    $('list').replaceChildren(); $('count').textContent = found.length; $('clear').hidden = !rows.length;
+    if (!found.length) $('list').append(node('p',query ? 'Совпадений нет.' : 'Здесь появится первая запись.'));
+    for (const item of found) {
+      const btn = node('button',''); btn.className='entry';
+      btn.append(node('strong',item.target),node('small',item.date+' · '+item.time+' · '+(labels[item.status]||'')));
+      btn.onclick = () => showEntry(item); $('list').append(btn);
+    }
+  }
+  $('search').oninput = renderHistory;
+  function showEntry(item) {
+    activeId = item.id; $('detailTitle').textContent = item.target; $('timestamp').textContent = item.date+' · '+item.time;
+    $('result').textContent = (labels[item.status]||'')+' · '+(item.rating||8)+'/10';
+    $('detailNote').textContent = item.note || 'Без заметки'; $('link').textContent = item.telegram || '';
+    const handle = (item.telegram||'').replace(/^@/,'');
+    if (/^[A-Za-z0-9_]{1,32}$/.test(handle)) {
+      const a = node('a','@'+handle); a.href='https://t.me/'+handle; a.target='_blank'; a.rel='noopener'; $('link').replaceChildren(a);
+    }
+    $('detailPhoto').hidden = !item.photo;
+    if (item.photo) $('detailPhoto').src=item.photo; else $('detailPhoto').removeAttribute('src');
+    $('detail').showModal();
+  }
+  $('edit').onclick = () => {
+    const item = read(historyKey).find(x => x.id===activeId); $('detail').close(); if (!item) return;
+    reset(); editing=item.id;
+    for (const [field,key] of [['target','target'],['contact','telegram'],['status','status'],['rating','rating'],['note','note'],['entryTime','time']]) $(field).value=item[key]||'';
+    $('entryDate').value=isoDate(item.date); preview(item.photo); $('extras').open=Boolean(item.telegram||item.photo);
+    $('when').hidden=$('cancel').hidden=false; $('save').textContent='Сохранить изменения'; section(false);
+  };
+  $('delete').onclick = () => {
+    if (!confirm('Удалить эту запись из дневника на устройстве?')) return;
+    store(historyKey,read(historyKey).filter(x=>x.id!==activeId)); $('detail').close(); reset(); section(true);
+  };
+  $('clear').onclick = () => {
+    if (confirm('Удалить все записи дневника на этом устройстве?')) {store(historyKey,[]); reset(); section(true);}
+  };
+  function renderWeek() {
+    const day = new Date(), today=iso(day);
+    day.setDate(day.getDate()-(day.getDay()+6)%7); $('week').replaceChildren();
+    for(let i=0;i<7;i++,day.setDate(day.getDate()+1)) {
+      const btn=node('button',''); const date=iso(day);
+      btn.append(node('small',day.toLocaleDateString('ru-RU',{weekday:'short'})),document.createElement('br'),node('b',day.getDate()));
+      if (date===today) btn.className='now'; btn.onclick=()=>openMonth(date); $('week').append(btn);
+    }
+  }
+  function openMonth(date) {
+    $('planDate').value=date; calendar=new Date(date+'T12:00'); calendar.setDate(1);
+    renderMonth(); $('month').showModal();
+  }
+  $('openMonth').onclick=()=>openMonth(iso(new Date()));
+  function renderMonth() {
+    const plans=read(planKey), entries=read(historyKey), today=iso(new Date());
+    const marked=new Set([...plans,...entries].map(x=>x.date));
+    $('monthTitle').textContent=calendar.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
+    const grid=$('monthDays'); grid.replaceChildren();
+    for(const d of ['Пн','Вт','Ср','Чт','Пт','Сб','Вс']) grid.append(node('span',d));
+    for(let i=0;i<(calendar.getDay()+6)%7;i++) grid.append(node('span',''));
+    const day=new Date(calendar);
+    while(day.getMonth()===calendar.getMonth()) {
+      const date=iso(day), btn=node('button',day.getDate());
+      btn.classList.toggle('now',date===today); btn.classList.toggle('marked',marked.has(localDate(date)));
+      btn.classList.toggle('selected',date===$('planDate').value);
+      btn.onclick=()=>{ $('planDate').value=date; renderMonth(); }; grid.append(btn); day.setDate(day.getDate()+1);
+    }
+    $('plans').replaceChildren(node('h3','Мои планы'));
+    if (!plans.length) $('plans').append(node('p','Пока нет запланированных вылазок.'));
+    for (const p of plans.sort((a,b)=>(isoDate(a.date)+a.time).localeCompare(isoDate(b.date)+b.time))) {
+      const row=node('div',''); row.className='row'; const info=node('span',p.date+' · '+p.time+' · '+p.location); info.className='wrap';
+      const del=node('button','Удалить'); del.onclick=()=>{if(confirm('Удалить личный план?')) {store(planKey,read(planKey).filter(x=>x.id!==p.id));renderMonth();}};
+      row.append(info,del); $('plans').append(row);
+    }
+  }
+  for(const [id,delta] of [['prev',-1],['next',1]]) $(id).onclick=()=>{calendar.setMonth(calendar.getMonth()+delta);renderMonth();};
+  $('planDate').onchange=()=>{if ($('planDate').value) {calendar=new Date($('planDate').value+'T12:00');calendar.setDate(1);renderMonth();}};
+  $('plan').onsubmit=e=>{
+    e.preventDefault(); const place=$('place').value.trim(); if (!place) return;
+    store(planKey,[...read(planKey),{id:uid(),date:localDate($('planDate').value),time:$('planTime').value,location:place}]);
+    $('place').value='';renderMonth();
+  };
+  function countdown() {
+    const now=Date.now(), hour=3600000;
+    const next=read(planKey).map(p=>({...p,at:new Date(isoDate(p.date)+'T'+p.time).getTime()})).filter(p=>p.at+6*hour>now).sort((a,b)=>a.at-b.at)[0];
+    if(!next){$('upcoming').textContent='Предстоящих вылазок пока нет.';return;}
+    const delta=next.at-now,minutes=Math.ceil((delta>0?delta:delta+6*hour)/60000);
+    $('upcoming').textContent=next.location+' · '+next.date+' в '+next.time+' · '+(delta>0?'До начала ':'До конца ')+Math.floor(minutes/60)+' ч '+minutes%60+' мин';
+  }
+  let period = 0, historyFilter = null;
+  function inPeriod(row, days) {
+    if (!days) return true;
+    const first = new Date();
+    first.setDate(first.getDate() - days + 1);
+    const date = isoDate(row.date);
+    return date >= iso(first) && date <= iso(new Date());
+  }
+  function filterHistory(status, label) {
+    historyFilter = {status, days:period};
+    $('search').value = '';
+    $('resetFilter').textContent = label + ' · ' + (period ? period + ' дн.' : 'Всё время') + ' ×';
+    $('resetFilter').hidden = false;
+    $('profile').close(); section(true);
+  }
+  $('resetFilter').onclick = () => {
+    historyFilter = null; $('resetFilter').hidden = true; renderHistory();
+  };
+  function renderStats() {
+    const rows = read(historyKey).filter(row => inPeriod(row,period));
+    const n = rows.length, count = key => rows.filter(row => row.status===key).length;
+    const values = [
+      ['Всего подходов',n,''], ['🟢 Взято ТГ',count('success'),'success'],
+      ['🔴 Отшивы',count('reject'),'reject'], ['⚪ Игнор',count('ignore'),'ignore'],
+      ['🟡 Свидания',count('date'),'date'],
+      ['⭐ Средняя оценка',n ? (rows.reduce((sum,row)=>sum+Number(row.rating||8),0)/n).toFixed(1) : '—'],
+      ['🏆 Winrate',(n ? Math.round(100*(count('success')+count('date'))/n) : 0)+'%']
+    ];
+    $('stats').replaceChildren();
+    for (const [label,value,status] of values) {
+      const card = node(status===undefined ? 'p' : 'button','');
+      card.append(node('b',value),document.createTextNode(label));
+      if (status!==undefined) card.onclick = () => filterHistory(status,label);
+      $('stats').append(card);
+    }
+    for (const button of $('periods').children) button.setAttribute('aria-pressed', Number(button.dataset.days)===period);
+  }
+  for (const button of $('periods').children) button.onclick = () => {
+    period = Number(button.dataset.days); renderStats();
+  };
+  $('profileBtn').onclick = () => {
+    const name = tg?.initDataUnsafe?.user?.first_name;
+    $('profileTitle').textContent = name ? '🏆 Профиль · '+name : '🏆 Профиль Рыбака';
+    renderStats(); countdown(); timer=setInterval(countdown,15000); $('profile').showModal();
+  };
+  $('profile').onclose=()=>clearInterval(timer);
+});
+</script></body></html>
