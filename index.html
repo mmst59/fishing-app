@@ -67,6 +67,14 @@ dialog {color:inherit;width:min(94vw,480px);max-height:88dvh;overflow:auto}dialo
 a {color:#ffc57c}[hidden]{display:none!important}
 @media(max-width:390px){.card,dialog{padding:14px}.result-grid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}.result-grid select{padding-inline:6px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+.tripClock{font:750 clamp(38px,12vw,62px)/1.15 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.04em;color:#ffbb69}
+#liveTrip{background:linear-gradient(145deg,#32291f,#1c2330 65%);border-color:#695035}
+.tripFinish{width:100%;border-color:#a47542;color:#ffc98a}
+.pond,.tripItem{padding:14px;border:1px solid var(--line);border-radius:13px;background:#171e29}
+.pond p,.pond button,.tripItem p,.tripItem button{margin-top:8px}.pond span{display:block;color:#ffcb8b}
+.tripItem+.tripItem,.tripPlan+.tripPlan{margin-top:8px}.tripItem summary{overflow-wrap:anywhere}
+.tripItem button,.tripItem small{display:block}.tripPlan{display:grid;grid-template-columns:1fr 1fr;gap:6px}.tripPlan span{grid-column:1/-1}
+nav button{padding-inline:3px;font-size:14px}.stats b{font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -82,11 +90,36 @@ a {color:#ffc57c}[hidden]{display:none!important}
 </form></section>
 <section id="journal" hidden><div class="card stack"><div class="row"><h2>📅 Календарь Клёва</h2><button id="openMonth">Открыть полный</button></div><div id="week" class="days"></div></div>
 <div class="card stack"><div class="row"><h2>📋 История подходов</h2><span id="count" class="pill"></span></div><label>Поиск по дневнику<input id="search" type="search" placeholder="Имя, место, контакт или заметка"></label><button id="resetFilter" hidden></button><div id="list"></div><button id="clear" class="danger">Очистить историю на устройстве</button></div></section>
+<section id="tripScreen" class="stack" hidden>
+  <div id="tripIdle" class="card stack">
+    <h2>🎣 Новая рыбалка</h2>
+    <form id="tripSetup" class="stack">
+      <label>Место<input id="tripPlace" required maxlength="100" placeholder="Например, набережная"></label>
+      <label>Начало<select id="startMode"><option value="now">Сейчас</option><option value="later">По расписанию</option></select></label>
+      <label id="startField" hidden>Дата и время начала<input id="tripStart" type="datetime-local"></label>
+      <label>Автозавершение · по желанию<input id="tripEnd" type="datetime-local"></label>
+      <button class="primary" id="startTrip">🎣 Начать рыбалку</button>
+    </form>
+    <button id="pickPlan">🗓️ Выбрать из календаря</button>
+  </div>
+  <div id="liveTrip" class="card stack" hidden>
+    <div class="row"><span id="tripBadge" class="pill"></span><small id="tripDeadline"></small></div>
+    <h2 class="wrap" id="livePlace"></h2><div id="elapsed" class="tripClock"></div>
+    <div id="activities" class="stack">
+      <label>Заметка к отметке · по желанию<input id="markNote" maxlength="160" placeholder="Что запомнилось?"></label>
+      <div class="grid"><button id="talk" class="primary">💬 Разговор <b>+1</b></button><button id="attempt">🎯 Попытка <b>+1</b></button></div>
+      <div class="row"><span id="liveCounts"></span><button id="undoMark" aria-label="Отменить последнюю отметку">↶ Отменить</button></div>
+      <details class="pond"><summary>🪝 Игра «Клюёт!»</summary><p class="muted">Забрось поплавок. Как только клюнет, нажми ещё раз.</p><button id="cast">🎣 Забросить</button><span id="catchResult" role="status"></span></details>
+    </div>
+    <button id="finishTrip" class="tripFinish"></button>
+  </div>
+  <div class="card stack"><h2>📒 Завершённые рыбалки</h2><div id="tripLog"></div></div>
+</section>
 </main>
-<nav aria-label="Разделы"><div><button id="writeTab" aria-current="page">🎯 Подход</button><button id="journalTab">📅 Календарь</button></div></nav>
+<nav aria-label="Разделы"><div><button id="writeTab" aria-current="page">🎯 Подход</button><button id="tripTab">🎣 Рыбалка</button><button id="journalTab">📅 Календарь</button></div></nav>
 <dialog id="detail"><div class="stack"><div class="row"><h2 id="detailTitle" class="wrap"></h2><button data-close>Закрыть</button></div><small id="timestamp"></small><p id="result"></p><p id="detailNote" class="wrap"></p><p id="link"></p><img id="detailPhoto" class="photo" alt="Фото записи" hidden><div class="row"><button id="edit">Изменить</button><button id="delete" class="danger">Удалить</button></div></div></dialog>
-<dialog id="profile"><div class="stack"><div class="row"><h2 id="profileTitle">🏆 Профиль Рыбака</h2><button data-close>Закрыть</button></div><h3>Сводка эффективности</h3><div id="periods" class="periods" role="group" aria-label="Период статистики"><button data-days="7">7 дней</button><button data-days="30">30 дней</button><button data-days="0">Всё время</button></div><div class="stats" id="stats"></div><h3>🎣 Статус Рыбалки</h3><p id="upcoming" class="wrap"></p></div></dialog>
-<dialog id="month"><div class="stack"><div class="row"><h2>🗓️ Планирование Рыбалок</h2><button data-close>Закрыть</button></div><div class="row"><button id="prev" aria-label="Предыдущий месяц">‹</button><strong id="monthTitle"></strong><button id="next" aria-label="Следующий месяц">›</button></div><div class="days" id="monthDays"></div><form class="stack" id="plan"><h3>Запланировать вылазку</h3><div class="grid"><label>Дата<input id="planDate" required type="date"></label><label>Время<input id="planTime" required type="time" value="17:00"></label></div><label>Место<input id="place" required maxlength="100" placeholder="Например, набережная"></label><button class="primary">Добавить в планы</button></form><div id="plans" class="stack"></div></div></dialog>
+<dialog id="profile"><div class="stack"><div class="row"><h2 id="profileTitle">🏆 Профиль Рыбака</h2><button data-close>Закрыть</button></div><h3>Сводка эффективности</h3><div id="periods" class="periods" role="group" aria-label="Период статистики"><button data-days="7">7 дней</button><button data-days="30">30 дней</button><button data-days="0">Всё время</button></div><div class="stats" id="stats"></div><h3>🎣 Итоги рыбалок</h3><div id="tripTotals" class="stats"></div><h3>🎣 Статус Рыбалки</h3><p id="upcoming" class="wrap"></p></div></dialog>
+<dialog id="month"><div class="stack"><div class="row"><h2>🗓️ Планирование Рыбалок</h2><button data-close>Закрыть</button></div><div class="row"><button id="prev" aria-label="Предыдущий месяц">‹</button><strong id="monthTitle"></strong><button id="next" aria-label="Следующий месяц">›</button></div><div class="days" id="monthDays"></div><form class="stack" id="plan"><h3>Запланировать вылазку</h3><div class="grid"><label>Дата<input id="planDate" required type="date"></label><label>Время<input id="planTime" required type="time" value="17:00"></label></div><label>Автозавершение · по желанию<input type="datetime-local" id="planEnd"></label><label>Место<input id="place" required maxlength="100" placeholder="Например, набережная"></label><button class="primary">Добавить в планы</button></form><div id="plans" class="stack"></div></div></dialog>
 <p role="status" id="notice" class="alert" hidden></p>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
@@ -111,6 +144,7 @@ document.addEventListener('DOMContentLoaded', () => {
     clearTimeout(toastTimer); toastTimer = setTimeout(() => $('notice').hidden = true, 4000);
   }
   function section(journal) {
+    $('tripScreen').hidden=true; $('tripTab').removeAttribute('aria-current'); resetGame();
     $('journal').hidden = !journal; $('compose').hidden = journal;
     $('heading').textContent = journal ? 'Календарь Клёва' : editing ? '✏️ Редактирование подхода' : 'Зафиксировать подход';
     for (const [id,on] of [['journalTab',journal],['writeTab',!journal]]) {
@@ -219,6 +253,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderMonth() {
     const plans=read(planKey), entries=read(historyKey), today=iso(new Date());
     const marked=new Set([...plans,...entries].map(x=>x.date));
+    for (const t of trips()) marked.add(localDate(iso(new Date(t.start))));
     $('monthTitle').textContent=calendar.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
     const grid=$('monthDays'); grid.replaceChildren();
     for(const d of ['Пн','Вт','Ср','Чт','Пт','Сб','Вс']) grid.append(node('span',d));
@@ -235,22 +270,33 @@ document.addEventListener('DOMContentLoaded', () => {
     for (const p of plans.sort((a,b)=>(isoDate(a.date)+a.time).localeCompare(isoDate(b.date)+b.time))) {
       const row=node('div',''); row.className='row'; const info=node('span',p.date+' · '+p.time+' · '+p.location); info.className='wrap';
       const del=node('button','Удалить'); del.onclick=()=>{if(confirm('Удалить личный план?')) {store(planKey,read(planKey).filter(x=>x.id!==p.id));renderMonth();}};
-      row.append(info,del); $('plans').append(row);
+      const launch=node('button','🎣 Старт');
+      const used=trips().find(t=>t.planId===p.id);
+      if (used) launch.textContent=used.finished==null?'К таймеру':'Итоги';
+      launch.disabled=!used && (!!openTrip(trips()) || (!!p.end && p.end<=Date.now()));
+      launch.onclick=()=>{if(used){$('month').close();showTrips();}else startPlan(p);};
+      row.className='tripPlan'; row.append(info,launch,del); $('plans').append(row);
     }
   }
   for(const [id,delta] of [['prev',-1],['next',1]]) $(id).onclick=()=>{calendar.setMonth(calendar.getMonth()+delta);renderMonth();};
   $('planDate').onchange=()=>{if ($('planDate').value) {calendar=new Date($('planDate').value+'T12:00');calendar.setDate(1);renderMonth();}};
   $('plan').onsubmit=e=>{
     e.preventDefault(); const place=$('place').value.trim(); if (!place) return;
-    store(planKey,[...read(planKey),{id:uid(),date:localDate($('planDate').value),time:$('planTime').value,location:place}]);
+    const start=new Date($('planDate').value+'T'+$('planTime').value).getTime();
+    const end=$('planEnd').value?new Date($('planEnd').value).getTime():null;
+    if(end!==null && end<=start){$('planEnd').setCustomValidity('Окончание должно быть позже начала');$('planEnd').reportValidity();$('planEnd').setCustomValidity('');return;}
+    store(planKey,[...read(planKey),{id:uid(),date:localDate($('planDate').value),time:$('planTime').value,location:place,end}]);
+    $('planEnd').value='';
     $('place').value='';renderMonth();
   };
   function countdown() {
-    const now=Date.now(), hour=3600000;
-    const next=read(planKey).map(p=>({...p,at:new Date(isoDate(p.date)+'T'+p.time).getTime()})).filter(p=>p.at+6*hour>now).sort((a,b)=>a.at-b.at)[0];
-    if(!next){$('upcoming').textContent='Предстоящих вылазок пока нет.';return;}
-    const delta=next.at-now,minutes=Math.ceil((delta>0?delta:delta+6*hour)/60000);
-    $('upcoming').textContent=next.location+' · '+next.date+' в '+next.time+' · '+(delta>0?'До начала ':'До конца ')+Math.floor(minutes/60)+' ч '+minutes%60+' мин';
+    const active=openTrip(trips());
+    if (active) {
+      $('upcoming').textContent=active.place+' · '+(Date.now()<active.start?'Старт '+formatInstant(active.start):'Рыбалка идёт');return;
+    }
+    const used=new Set(trips().map(t=>t.planId));
+    const next=read(planKey).filter(p=>!used.has(p.id)).map(p=>({...p,at:new Date(isoDate(p.date)+'T'+p.time).getTime()})).filter(p=>p.at>=Date.now()).sort((a,b)=>a.at-b.at)[0];
+    $('upcoming').textContent=next?next.location+' · '+formatInstant(next.at)+' · До начала '+clockText(next.at-Date.now()):'Предстоящих вылазок пока нет.';
   }
   let period = 0, historyFilter = null;
   function inPeriod(row, days) {
@@ -287,6 +333,15 @@ document.addEventListener('DOMContentLoaded', () => {
       if (status!==undefined) card.onclick = () => filterHistory(status,label);
       $('stats').append(card);
     }
+    const done=trips().filter(t=>t.finished!=null && inPeriod({date:localDate(iso(new Date(t.finished)))},period));
+    let talks=0, attempts=0, duration=0;
+    for (const t of done) {
+      const count=counts(t); talks+=count.talks; attempts+=count.attempts; duration+=t.finished-t.start;
+    }
+    $('tripTotals').replaceChildren();
+    for (const [label,value] of [['Вылазок',done.length],['На рыбалке',clockText(duration)],['💬 Разговоры',talks],['🎯 Попытки',attempts]]) {
+      const card=node('p','');card.append(node('b',value),document.createTextNode(label));$('tripTotals').append(card);
+    }
     for (const button of $('periods').children) button.setAttribute('aria-pressed', Number(button.dataset.days)===period);
   }
   for (const button of $('periods').children) button.onclick = () => {
@@ -298,5 +353,166 @@ document.addEventListener('DOMContentLoaded', () => {
     renderStats(); countdown(); timer=setInterval(countdown,15000); $('profile').showModal();
   };
   $('profile').onclose=()=>clearInterval(timer);
+  const tripKey = 'fishing_trips_v1';
+  const trips = () => read(tripKey);
+  const openTrip = rows => rows.find(t => t.finished == null);
+  const formatInstant = ms => new Date(ms).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  const clockText = ms => {
+    const seconds = Math.floor(Math.max(0,ms)/1000);
+    return [Math.floor(seconds/3600), Math.floor(seconds/60)%60, seconds%60].map(pad).join(':');
+  };
+  const counts = t => {
+    const talks = t.marks.filter(m => m.kind==='talk').length;
+    return {talks, attempts:t.marks.length-talks};
+  };
+  let gameState='idle', gameTimer, biteTime, gameTrip, lastView='', autoPending=false;
+
+  function resetGame(message='') {
+    clearTimeout(gameTimer); gameState='idle'; $('cast').textContent='🎣 Забросить'; $('catchResult').textContent=message;
+  }
+  $('cast').onclick=()=>{
+    const trip=openTrip(trips());
+    if (!trip || Date.now()<trip.start || (trip.end && Date.now()>=trip.end)) return;
+    if (gameState==='wait') return resetGame('Рановато! Попробуй ещё раз.');
+    if (gameState==='bite') return resetGame('🐟 Поймал! Реакция '+Math.round(performance.now()-biteTime)+' мс');
+    gameState='wait'; gameTrip=trip.id; $('catchResult').textContent=''; $('cast').textContent='🌊 Ждём поклёвку…';
+    gameTimer=setTimeout(()=>{
+      if (document.hidden || openTrip(trips())?.id!==gameTrip) return resetGame();
+      gameState='bite'; biteTime=performance.now(); $('cast').textContent='🐟 Клюёт! Подсекай!';
+      gameTimer=setTimeout(()=>resetGame('Уплыла! Ещё один заброс?'),1600);
+    },1200+Math.random()*2400);
+  };
+  function showTrips() {
+    $('journal').hidden=$('compose').hidden=true; $('tripScreen').hidden=false;
+    for (const id of ['writeTab','journalTab']) $(id).removeAttribute('aria-current');
+    $('tripTab').setAttribute('aria-current','page'); $('heading').textContent='Режим рыбалки';
+    renderTrips(); tick(); scrollTo(0,0);
+  }
+  $('tripTab').onclick=showTrips;
+  $('pickPlan').onclick=()=>openMonth(iso(new Date()));
+  $('startMode').onchange=()=>{
+    const later=$('startMode').value==='later';
+    $('startField').hidden=!later; $('tripStart').required=later;
+    $('startTrip').textContent=later?'⏱ Поставить на старт':'🎣 Начать рыбалку';
+  };
+  // Keep the entire outing, including its final timestamp, in one storage write.
+  async function changeTrips(change) {
+    let completed;
+    const commit=()=>{
+      const rows=trips(), now=Date.now(), active=openTrip(rows);
+      if (active?.end && now>=active.end) active.finished=active.end;
+      change(rows,now); store(tripKey,rows);
+      if (active?.finished!=null) completed=active;
+    };
+    try {
+      if (navigator.locks) await navigator.locks.request(tripKey,commit); else commit();
+    } catch {notice('Не удалось сохранить рыбалку на устройстве.');return false;}
+    renderTrips();
+    if(completed && !$('tripScreen').hidden) {
+      const card=$('tripLog').firstElementChild;
+      if(card?.tagName==='DETAILS') {card.open=true;card.scrollIntoView({block:'center'});}
+      $('markNote').value='';notice('🏁 Итог рыбалки сохранён');
+    }
+    if ($('profile').open) { renderStats(); countdown(); }
+    return true;
+  }
+  async function begin(place, start, end, planId=null) {
+    if (!place || !Number.isFinite(start) || (end!==null && (!Number.isFinite(end) || end<=start))) {
+      notice('Выбери место и окончание позже начала.');return;
+    }
+    let created=false;
+    const saved=await changeTrips((rows,now)=>{
+      if (openTrip(rows) || (planId && rows.some(t=>t.planId===planId))) return;
+      if (end && end<=now) return;
+      rows.unshift({id:uid(),place,start,end,planId,marks:[],finished:null});created=true;
+    });
+    if (!saved) return;
+    if ($('month').open) $('month').close();
+    showTrips();
+    if (created) { $('tripSetup').reset(); $('startMode').onchange(); }
+    else notice('Проверь действующую рыбалку и время окончания плана.');
+  }
+  $('tripSetup').onsubmit=e=>{
+    e.preventDefault(); const now=Date.now(), later=$('startMode').value==='later';
+    const start=later?new Date($('tripStart').value).getTime():now;
+    if (later && start<=now) {notice('Для старта по расписанию выбери будущее время.');return;}
+    begin($('tripPlace').value.trim(),start,$('tripEnd').value?new Date($('tripEnd').value).getTime():null);
+  };
+  function startPlan(p) {
+    const scheduled=new Date(isoDate(p.date)+'T'+p.time).getTime();
+    begin(p.location,Math.max(Date.now(),scheduled),p.end||null,p.id);
+  }
+  async function mark(kind) {
+    const id=openTrip(trips())?.id;
+    const note=$('markNote').value.trim();
+    const saved=await changeTrips((rows,now)=>{
+      const t=openTrip(rows);
+      if (!t || t.id!==id || now<t.start) return;
+      if (kind==='undo') t.marks.pop(); else t.marks.push({kind,at:now,note});
+    });
+    if(saved && kind!=='undo' && $('markNote').value.trim()===note) $('markNote').value='';
+  }
+  $('talk').onclick=()=>mark('talk'); $('attempt').onclick=()=>mark('attempt'); $('undoMark').onclick=()=>mark('undo');
+  $('finishTrip').onclick=()=>{
+    const current=openTrip(trips()); if (!current) return;
+    const waiting=Date.now()<current.start;
+    if (!confirm(waiting?'Отменить запланированный старт?':'Завершить рыбалку и добавить её в статистику?')) return;
+    changeTrips((rows,now)=>{
+      const t=openTrip(rows); if (t?.id!==current.id) return;
+      if (now<t.start) rows.splice(rows.indexOf(t),1); else t.finished=now;
+    });
+  };
+  function renderTrips() {
+    const rows=trips(), active=openTrip(rows), now=Date.now(), waiting=active && now<active.start;
+    $('tripIdle').hidden=!!active; $('liveTrip').hidden=!active;
+    if (active) {
+      $('livePlace').textContent=active.place; $('activities').hidden=waiting;
+      $('tripBadge').textContent=waiting?'⏳ До начала':'🟠 Рыбалка идёт';
+      $('tripDeadline').textContent=waiting?formatInstant(active.start):active.end?'До '+formatInstant(active.end):'До завершения вручную';
+      $('finishTrip').textContent=waiting?'Отменить старт':'🏁 Завершить рыбалку';
+      const {talks,attempts}=counts(active);
+      $('liveCounts').textContent='💬 '+talks+'   ·   🎯 '+attempts;
+      $('undoMark').disabled=!active.marks.length;
+      $('elapsed').textContent=clockText(Math.abs(now-active.start));
+    }
+    if (!active || active.id!==gameTrip) resetGame();
+    lastView=(active?.id||'')+Boolean(waiting);
+    const log=$('tripLog'); log.replaceChildren();
+    const finished=rows.filter(t=>t.finished!=null);
+    if (!finished.length) log.append(node('p','Здесь появятся итоги первой рыбалки.'));
+    for (const t of finished) {
+      const item=node('details','');item.className='tripItem';
+      item.append(node('summary','📍 '+t.place+' · '+formatInstant(t.start)));
+      const {talks,attempts}=counts(t);
+      item.append(node('p','⏱ '+clockText(t.finished-t.start)+' · 💬 Разговоры: '+talks+' · 🎯 Попытки: '+attempts));
+      item.append(node('small','Завершена '+formatInstant(t.finished)));
+      for (const m of t.marks) {
+        const time=new Date(m.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+        const line=node('p',time+' · '+(m.kind==='talk'?'💬 Разговор':'🎯 Попытка')+(m.note?' · '+m.note:''));
+        line.className='wrap';item.append(line);
+      }
+      if (keyboard) {
+        const send=node('button','📨 Отправить итог боту');
+        send.onclick=()=>{try{tg.sendData(JSON.stringify({kind:'trip',id:t.id,location:t.place,start:t.start,end:t.finished,talks,attempts}));}catch{notice('Отправка не удалась. Итог сохранён в дневнике.');}};
+        item.append(send);
+      }
+      log.append(item);
+    }
+  }
+  function tick() {
+    const active=openTrip(trips()),now=Date.now();
+    if (active?.end && now>=active.end && !autoPending) {
+      autoPending=true;changeTrips(()=>{}).finally(()=>{autoPending=false;});return;
+    }
+    if (!active) return;
+    const waiting=now<active.start;
+    if (lastView!==active.id+waiting) renderTrips();
+    $('elapsed').textContent=clockText(Math.abs(now-active.start));
+  }
+  window.addEventListener('storage',e=>{if(e.key===tripKey){renderTrips();tick();if($('profile').open){renderStats();countdown();}}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden) resetGame();else tick();});
+  if(openTrip(trips())) showTrips(); else renderTrips();
+  setInterval(tick,1000);
+
 });
 </script></body></html>
